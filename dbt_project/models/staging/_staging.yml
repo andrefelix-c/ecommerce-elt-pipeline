@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: stg_users
+    description: "Clientes limpos e deduplicados (última extração por user_id)."
+    columns:
+      - name: user_id
+        tests: [unique, not_null]
+
+  - name: stg_products
+    description: "Produtos limpos e deduplicados, com preço e custo tipados como numeric."
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: unit_cost
+        tests: [not_null]
+
+  - name: stg_orders
+    description: "Pedidos deduplicados (versão mais recente por order_id), com itens em JSONB."
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: items_json
+        tests: [not_null]

@@ -1,0 +1,55 @@
+services:
+  ecommerce-api:
+    build: ./api
+    container_name: ecommerce_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    networks:
+      - elt_network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: ecommerce_dw
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: elt_user
+      POSTGRES_PASSWORD: elt_password
+      POSTGRES_DB: ecommerce_dw
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elt_user -d ecommerce_dw"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - elt_network
+
+  dbt:
+    image: ghcr.io/dbt-labs/dbt-postgres:1.8.2
+    container_name: ecommerce_dbt
+    environment:
+      DBT_PROFILES_DIR: /usr/app
+      DBT_HOST: postgres
+      DBT_USER: elt_user
+      DBT_PASSWORD: elt_password
+      DBT_DBNAME: ecommerce_dw
+    volumes:
+      - ./dbt_project:/usr/app
+    working_dir: /usr/app
+    entrypoint: ["tail", "-f", "/dev/null"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - elt_network
+
+volumes:
+  postgres_data:
+
+networks:
+  elt_network:
+    driver: bridge

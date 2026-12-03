@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw_ecommerce
+    description: "Dados brutos extraídos da API FastAPI pelo Airbyte"
+    database: ecommerce_dw
+    schema: raw_ecommerce
+    tables:
+      - name: users
+        description: "Cadastro bruto de clientes"
+      - name: products
+        description: "Catálogo bruto de produtos"
+      - name: orders
+        description: "Pedidos brutos com array de itens em JSONB"

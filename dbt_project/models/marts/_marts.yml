@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: dim_users
+    description: "Dimensão de clientes enriquecida com métricas de LTV e frequência de pedidos."
+    columns:
+      - name: user_sk
+        tests:
+          - unique
+          - not_null
+      - name: user_id
+        tests:
+          - unique
+          - not_null
+      - name: email
+        tests:
+          - not_null
+
+  - name: dim_products
+    description: "Dimensão de produtos com margem unitária e consolidado de vendas."
+    columns:
+      - name: product_sk
+        tests:
+          - unique
+          - not_null
+      - name: product_id
+        tests:
+          - unique
+          - not_null
+      - name: unit_price
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+      - name: unit_margin
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+              config:
+                severity: warn
+
+  - name: fct_orders
+    description: "Tabela fato no grão de pedido com totais financeiros agregados a partir dos itens."
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "gross_revenue >= net_revenue"
+    columns:
+      - name: order_sk
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+      - name: user_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_users')
+              field: user_id
+      - name: order_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['paid', 'shipped', 'delivered', 'canceled']
+
+  - name: fct_order_items
+    description: "Tabela fato no grão de item de pedido resultante do unnest do JSONB."
+    columns:
+      - name: order_item_id
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('fct_orders')
+              field: order_id
+      - name: product_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_products')
+              field: product_id
+      - name: quantity
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 1"
